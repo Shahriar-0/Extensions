@@ -1,6 +1,20 @@
+async function copyTextToClipboard(text) {
+    if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') {
+        return false;
+    }
+    try {
+        await navigator.clipboard.writeText(text);
+        return true;
+    } catch (error) {
+        return false;
+    }
+}
+
 document.getElementById('copy-button').addEventListener('click', () => {
-    chrome.runtime.sendMessage({ action: 'copyLinks' }, response => {
-        if (response.success) {
+    chrome.runtime.sendMessage({ action: 'copyLinks' }, async response => {
+        const copied = Boolean(!chrome.runtime.lastError && response && response.success && response.linksStr) &&
+            await copyTextToClipboard(response.linksStr);
+        if (copied) {
             document.getElementById('success-message').style.display = 'inline';
             document.getElementById('failure-message').style.display = 'none';
             document.getElementById('success-message').style.opacity = '1';

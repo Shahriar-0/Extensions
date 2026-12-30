@@ -11,6 +11,10 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         regexPattern = message.regexPattern;
     } else if (message.action === 'copyLinks') {
         chrome.tabs.query({ active: true, currentWindow: true }, tabs => {
+            if (chrome.runtime.lastError || !tabs || !tabs[0]) {
+                sendResponse({ success: false });
+                return;
+            }
             chrome.scripting.executeScript({
                 target: { tabId: tabs[0].id },
                 function: (category, fileTypes, regexPattern) => { 
@@ -25,27 +29,18 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
                 },
                 args: [category, fileTypes, regexPattern]
             }, (results) => {
+                if (chrome.runtime.lastError || !results || !results[0]) {
+                    sendResponse({ success: false });
+                    return;
+                }
                 let linksStr = results[0].result;
                 if (linksStr) {
-                    chrome.scripting.executeScript({
-                        target: { tabId: tabs[0].id },
-                        function: (linksStr) => {
-                            let textarea = document.createElement('textarea');
-                            textarea.value = linksStr;
-                            document.body.appendChild(textarea);
-                            textarea.select();
-                            document.execCommand('copy');
-                            document.body.removeChild(textarea);
-                        },
-                        args: [linksStr]
-                    }, () => {
-                        sendResponse({ success: true });
-                    });
+                    sendResponse({ success: true, linksStr });
                 } else {
                     sendResponse({ success: false });
                 }
             });
         });
+        return true;
     }
-    return true;
 });
